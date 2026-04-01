@@ -1,20 +1,34 @@
-#!/usr/bin/env node
-import * as cdk from 'aws-cdk-lib/core';
-import { MultiMarketPlaceStack } from '../lib/multi-market-place-stack';
+//Import the AWS CDK library 
+import * as cdk from 'aws-cdk-lib';
 
+//Import Out UsersStack where we defined the Cognito resources
+import { UsersStack } from '../lib/users-stack';
+import { AdsStack } from '../lib/ads-stack';
+
+//Create a new CDK application
+//the App is the root container for all stacks 
 const app = new cdk.App();
-new MultiMarketPlaceStack(app, 'MultiMarketPlaceStack', {
-  /* If you don't specify 'env', this stack will be environment-agnostic.
-   * Account/Region-dependent features and context lookups will not work,
-   * but a single synthesized template can be deployed anywhere. */
 
-  /* Uncomment the next line to specialize this stack for the AWS Account
-   * and Region that are implied by the current CLI configuration. */
-  // env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: process.env.CDK_DEFAULT_REGION },
+new UsersStack(
+  app,//scope = where the stack lives(inside the cdk app)
+  'UsersStack', //id = the unique name of the stack
+   {
+    //props = additional information
+    env:{
+      account:'398564003117',
+      region: "eu-north-1",
+    },
+   }  
+)
 
-  /* Uncomment the next line if you know exactly what Account and Region you
-   * want to deploy the stack to. */
-  // env: { account: '123456789012', region: 'us-east-1' },
-
-  /* For more information, see https://docs.aws.amazon.com/cdk/latest/guide/environments.html */
-});
+new AdsStack(
+  app,//scope = where the stack lives(inside the cdk app)
+  'AdsStack', //id = the unique name of the stack
+   {
+    //props = additional information
+    env:{
+      account:'398564003117',
+      region: "eu-north-1",
+    },
+   }  
+)
