@@ -4,6 +4,7 @@ import * as cdk from 'aws-cdk-lib';
 //Import Out UsersStack where we defined the Cognito resources
 import { UsersStack } from '../lib/users-stack';
 import { AdsStack } from '../lib/ads-stack';
+import { ProductStack } from '../lib/product-stack';
 
 //Create a new CDK application
 //the App is the root container for all stacks 
@@ -24,6 +25,18 @@ new UsersStack(
 new AdsStack(
   app,//scope = where the stack lives(inside the cdk app)
   'AdsStack', //id = the unique name of the stack
+   {
+    //props = additional information
+    env:{
+      account:'398564003117',
+      region: "eu-north-1",
+    },
+   }  
+)
+
+new ProductStack(
+  app,//scope = where the stack lives(inside the cdk app)
+  'ProductStack', //id = the unique name of the stack
    {
     //props = additional information
     env:{
