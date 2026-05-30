@@ -43,6 +43,16 @@ export class ProductStack extends cdk.Stack{
             },
         });
 
+        const getProductFn = new nodejs.NodejsFunction(this, "GetProductFn",{
+            runtime : lambda.Runtime.NODEJS_24_X,
+            entry: path.join(__dirname, "lambda/product/get-products.ts"),
+            handler: "handler",
+            environment:{
+                DYNAMODB_TABLE: productTable.tableName,
+            },
+        });
+
+
           const updateProductImageFn = new nodejs.NodejsFunction(this, "UpdateProductImageFn",{
             runtime : lambda.Runtime.NODEJS_24_X,
             entry: path.join(__dirname, "lambda/product/update-product-image.ts"),
@@ -56,6 +66,7 @@ export class ProductStack extends cdk.Stack{
         UploadProductBucket.grantPut(getUploadUrlFn);
         productTable.grantWriteData(getUploadUrlFn);
         productTable.grantReadWriteData(updateProductImageFn);
+        productTable.grantReadData(getProductFn);
 
         //Trigger Lambda when  file is upload to s3
         UploadProductBucket.addEventNotification(
@@ -70,13 +81,17 @@ export class ProductStack extends cdk.Stack{
                      },
                  });
         const uploadUrl = api.root.addResource('upload-url');
+        const getProducts = api.root.addResource('products')
          
     uploadUrl.addMethod("POST", new apigateway.LambdaIntegration(getUploadUrlFn));
+    getProducts.addMethod('GET', new apigateway.LambdaIntegration(getProductFn));
 
      new cdk.CfnOutput(this, "UploadUrlEndpoint", {
                 value: `${api.url}upload-url`,
             });
     
-          
+           new cdk.CfnOutput(this, "GETPRODUCTS", {
+                value: `${api.url}products`,
+            });
     }
 }

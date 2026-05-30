@@ -5,6 +5,7 @@ import * as cdk from 'aws-cdk-lib';
 import { UsersStack } from '../lib/users-stack';
 import { AdsStack } from '../lib/ads-stack';
 import { ProductStack } from '../lib/product-stack';
+import { OrderStack } from '../lib/orders-stack';
 
 //Create a new CDK application
 //the App is the root container for all stacks 
@@ -44,4 +45,20 @@ new ProductStack(
       region: "eu-north-1",
     },
    }  
+   
+)
+
+new OrderStack(
+  app,//scope = where the stack lives(inside the cdk app)
+  'OrderStack', //id = the unique name of the stack
+   {
+    //props = additional information
+    env:{
+      account:'398564003117',
+      region: "eu-north-1",
+    },
+   }  
+
+
+   
 )
