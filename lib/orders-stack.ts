@@ -29,6 +29,47 @@ export class OrderStack extends cdk.Stack {
         PRODUCTS_TABLE_NAME: "Products",
       },
     });
+
+
+    const createPayPalPyamentFn = new nodejs.NodejsFunction(
+      this,
+      "CreatePayPalPaymentFn",
+      {
+        runtime: lambda.Runtime.NODEJS_24_X,
+        entry: path.join(
+          __dirname,
+          "lambda/payment/create-paypal-payment.ts"
+        ),
+        handler: "handler",
+        timeout: cdk.Duration.seconds(15),
+        memorySize: 256,
+        environment: {
+        PAYPAL_CLIENT_ID: "AR784BPCyKl0lckMgfOzBe1Hw_g0WJ6FAyoh5AI5l2XTv8lJ43lZ1PMDgfjnSUxlgD2R8M1k5Zd7aNEK",
+        PAYPAL_CLIENT_SECRET: "ENiuI9ClN6RNA5y5lZHV9ifWAAsmESPt8eil13vypy6Hkie9I5ZYUl2_a_gOPI4e2Gr21WoxC7U7XBoe",
+},
+      }
+    );
+    
+
+    const capturePaymentFn = new nodejs.NodejsFunction(
+      this,
+      "capturePaymentFn",
+      {
+        runtime: lambda.Runtime.NODEJS_24_X,
+        entry: path.join(
+          __dirname,
+          "lambda/payment/capture-paypal-payment.ts"
+        ),
+        handler: "handler",
+        timeout: cdk.Duration.seconds(15),
+        memorySize: 256,
+        environment: {
+        ORDERS_TABLE_NAME:"orders-dev",
+        PAYPAL_CLIENT_ID: "AR784BPCyKl0lckMgfOzBe1Hw_g0WJ6FAyoh5AI5l2XTv8lJ43lZ1PMDgfjnSUxlgD2R8M1k5Zd7aNEK",
+        PAYPAL_CLIENT_SECRET: "ENiuI9ClN6RNA5y5lZHV9ifWAAsmESPt8eil13vypy6Hkie9I5ZYUl2_a_gOPI4e2Gr21WoxC7U7XBoe",
+},
+      }
+    );
     
 
     const productTable = dynamodb.Table.fromTableName(
@@ -38,6 +79,7 @@ export class OrderStack extends cdk.Stack {
     );
     orderTable.grantReadWriteData(placeOrderFn);
     productTable.grantReadWriteData(placeOrderFn);
+    orderTable.grantReadWriteData(capturePaymentFn);
 
 
 
@@ -49,11 +91,26 @@ export class OrderStack extends cdk.Stack {
     });
 
     const ordersResource = api.root.addResource("place-order");
+    const captureResource = api.root.addResource('capture-payment');
 
     ordersResource.addMethod(
       "POST",
       new apigateway.LambdaIntegration(placeOrderFn)
     );
+
+    const createPaypalPaymentResource = api.root.addResource(
+      'create-paypal-payment'
+    );
+
+    createPaypalPaymentResource.addMethod(
+      'POST',
+      new apigateway.LambdaIntegration(createPayPalPyamentFn)
+    );
+
+    captureResource.addMethod(
+      'POST',
+      new apigateway.LambdaIntegration(capturePaymentFn)
+    )
 
     new cdk.CfnOutput(this, "OrdersTableName", {
       value: orderTable.tableName,
@@ -66,5 +123,13 @@ export class OrderStack extends cdk.Stack {
     new cdk.CfnOutput(this, "PlaceOrderUrl", {
       value: `${api.url}place-order`,
     });
+
+    new cdk.CfnOutput(this, 'CreatePayPalPaymentUrl',{
+      value: `${api.url}create-paypal-payment`
+    });
+        new cdk.CfnOutput(this, 'CapturePaymentUrl',{
+      value: `${api.url}capture-payment`
+    })
+
   }
 }

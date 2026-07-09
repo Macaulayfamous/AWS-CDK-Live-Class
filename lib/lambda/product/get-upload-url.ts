@@ -1,7 +1,7 @@
 import { S3Client, PutObjectCommand}  from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { DynamoDBClient, PutItemCommand } from "@aws-sdk/client-dynamodb";
-import { APIGatewayProxyHandlerV2 } from "aws-lambda";
+import { APIGatewayProxyHandler } from "aws-lambda";
 import { randomUUID } from 'crypto';
 
 const s3Client = new S3Client({});
@@ -13,36 +13,55 @@ interface UploadUrlBody{
     category: string;
     productName: string ;
     description:string,
-    quanity: number;
-    instock: number;
+    quantity: number;
+    inStock: number;
     productPrice: number;
-    vendorId: string;
 }
 
-export const handler: APIGatewayProxyHandlerV2 = async (event)=>{
+export const handler: APIGatewayProxyHandler = async (event)=>{
      try {
+        //UPDATED: get logged-in user details  from Cognito JWT
+        const claims = event.requestContext.authorizer?.claims;
+        const vendorId = claims?.sub as string | undefined;
+        const groups = claims?.["cognito:groups"] as string | undefined;
+        if(!vendorId){
+            return {
+                
+                    statusCode: 401,
+                    body: JSON.stringify({message: "Unauthorized"}),
+                };
+           
+        }
+       //UPDATE: ONLY VENDORS GROUP CAN UPLOAD PRODUCTS
+       if(!String(groups).includes("Vendors")){
+         return {
+            statusCode: 403,
+            body: JSON.stringify({message: "Only vendors can upload products, please upgrade"}),
+         };
+       }
+
         if(!event.body){
             return {
                 statusCode: 400,
                 body: JSON.stringify({message: " missing request body"}),
             };
         }
-
+   
         const {
             fileName, 
             fileType, 
             category,
             productName,
             description, 
-            quanity,
+            quantity,
             productPrice,
-            vendorId
+            
         }  = JSON.parse(event.body) as UploadUrlBody;
 
         if(!fileName || !fileType ||
             !category || !productName
-            || !description || !quanity
-            || !productPrice || !vendorId
+            || !description || !quantity
+            || !productPrice 
         )  {
             return {
                 statusCode: 400,
@@ -72,7 +91,7 @@ export const handler: APIGatewayProxyHandlerV2 = async (event)=>{
                 productName: {S: productName},
                 productPrice: {N: productPrice.toString()},
                 description : {S: description},
-                quanity: {N: quanity.toString()},
+                quanity: {N: quantity.toString()},
                 vendorId: {S: vendorId},
                 approved: {BOOL: false},
                 createdAt: {S: new Date().toISOString()},

@@ -2,6 +2,7 @@ import { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import {
   CognitoIdentityProviderClient,
   SignUpCommand,
+  AdminAddUserToGroupCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
 
 interface SignUpBody {
@@ -44,12 +45,22 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
       })
     );
 
+    //This sign up api is for normal users, so add them to Customers group
+    await cognito.send(
+      new AdminAddUserToGroupCommand({
+        UserPoolId: process.env.USER_POOL_ID!,
+        Username: email,
+        GroupName: "Customers",
+      })
+    );
+
     return {
       statusCode: 201,
       body: JSON.stringify({
         message: "User registered successfully",
         userSub: response.UserSub,
         userConfirmed: response.UserConfirmed,
+        group: "Customers"
       }),
     };
   } catch (error: any) {
